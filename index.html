@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>專業級衛星對星角度計算器 | Pro Satellite Pointer</title>
+    <style>
+        body { font-family: system-ui, -apple-system, sans-serif; background-color: #f1f5f9; margin: 0; padding: 15px; color: #1e293b; font-size: 16px; }
+        .container { max-width: 600px; margin: 0 auto; background: #fff; padding: 25px; border-radius: 16px; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.1); }
+        h2 { text-align: center; color: #0284c7; margin: 0 0 20px 0; font-size: 24px; border-bottom: 2px solid #e2e8f0; padding-bottom: 12px; }
+        .section { margin-bottom: 25px; padding: 18px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; }
+        .section-title { font-size: 18px; font-weight: bold; margin-bottom: 15px; color: #334155; display: flex; justify-content: space-between; align-items: center; }
+        
+        .input-group { margin-bottom: 15px; }
+        .input-group:last-child { margin-bottom: 0; }
+        
+        label { display: block; font-weight: 600; font-size: 15px; margin-bottom: 6px; color: #475569; }
+        .sub-label { font-size: 13px; color: #94a3b8; font-weight: normal; }
+        
+        input, select { width: 100%; padding: 14px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 16px; box-sizing: border-box; background-color: #fff; }
+        input:focus, select:focus { outline: none; border-color: #0284c7; box-shadow: 0 0 0 3px rgba(2,132,199,0.1); }
+        
+        .flex-inputs { display: flex; gap: 12px; }
+        
+        .btn-gps { padding: 8px 14px; background: #0284c7; color: white; border: none; border-radius: 6px; font-size: 14px; cursor: pointer; font-weight: bold; }
+        .btn-gps:hover { background: #0369a1; }
+        
+        button.btn-calc { width: 100%; padding: 18px; background-color: #0284c7; color: white; border: none; border-radius: 8px; font-size: 20px; font-weight: bold; cursor: pointer; transition: background 0.2s; margin-top: 5px; }
+        button.btn-calc:hover { background-color: #0369a1; }
+        
+        .results { margin-top: 25px; display: none; }
+        .result-card { display: flex; justify-content: space-between; align-items: center; padding: 16px; margin-bottom: 10px; background: #f0f9ff; border-radius: 10px; border: 1px solid #bae6fd; }
+        .result-meta { flex: 1; }
+        
+        .result-value { font-weight: bold; color: #b91c1c; font-size: 26px; text-align: right; margin-left: 10px; }
+        .note { font-size: 13px; color: #64748b; margin-top: 4px; line-height: 1.4; }
+
+        .history-section { margin-top: 25px; display: none; }
+        .history-title { font-size: 16px; font-weight: bold; color: #334155; margin-bottom: 10px; padding-left: 5px; border-left: 4px solid #0284c7; }
+        .history-wrapper { overflow-x: auto; background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; }
+        .history-table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: center; white-space: nowrap; }
+        .history-table th { background-color: #f8fafc; padding: 10px 8px; color: #475569; font-weight: 600; border-bottom: 1px solid #cbd5e1; }
+        .history-table td { padding: 10px 8px; border-bottom: 1px solid #e2e8f0; color: #1e293b; }
+        .history-table tr:last-child td { border-bottom: none; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>📡 衛星對星角度計算器<br><span style="font-size: 14px; color: #64748b; font-weight: normal;">Satellite Look Angles Tool</span></h2>
+
+    <div class="section">
+        <div class="section-title">
+            <span>1. 天線端參數 (Antenna Site)</span>
+            <button class="btn-gps" onclick="getLocation()">GPS 定位</button>
+        </div>
+        <div class="flex-inputs">
+            <div class="input-group" style="flex:1;">
+                <label>經度 <span class="sub-label">Longitude (E+, W-)</span></label>
+                <input type="number" id="ant_lon" step="any" placeholder="例如: 121.516928">
+            </div>
+            <div class="input-group" style="flex:1;">
+                <label>緯度 <span class="sub-label">Latitude (N+, S-)</span></label>
+                <input type="number" id="ant_lat" step="any" placeholder="例如: 25.047043">
+            </div>
+        </div>
+        <div class="flex-inputs">
+            <div class="input-group" style="flex:1;">
+                <label>站點高度 <span class="sub-label">Altitude (m)</span></label>
+                <input type="number" id="ant_alt" value="0">
+            </div>
+            <div class="input-group" style="flex:1;">
+                <label>磁偏角 <span class="sub-label">Declination</span></label>
+                <select id="mag_dir" style="margin-bottom: 6px;">
+                    <option value="-1" selected>西偏 West (-)</option>
+                    <option value="1">東偏 East (+)</option>
+                </select>
+                <input type="number" id="mag_dec" step="any" value="4.5">
+            </div>
+        </div>
+    </div>
+
+    <div class="section" style="border-top: 3px solid #10b981;">
+        <div class="section-title">2. 衛星參數 (Satellite From N2YO)</div>
+        <div class="flex-inputs">
+            <div class="input-group" style="flex:1;">
+                <label>經度 <span class="sub-label">Sat Longitude</span></label>
+                <input type="number" id="sat_lon" step="any" value="122.13">
+            </div>
+            <div class="input-group" style="flex:1;">
+                <label>緯度 <span class="sub-label">Sat Latitude</span></label>
+                <input type="number" id="sat_lat" step="any" value="0.01">
+            </div>
+        </div>
+        <div class="input-group" style="margin-top: 15px;">
+            <label>軌道高度 <span class="sub-label">Sat Altitude (km)</span></label>
+            <input type="number" id="sat_alt" step="any" value="35783.32">
+        </div>
+    </div>
+
+    <button class="btn-calc" onclick="calculateAngles()">開始計算 (Calculate)</button>
+
+    <div class="results" id="results">
+        <div class="result-card">
+            <div class="result-meta">
+                <div style="font-size: 16px; font-weight: bold;">真北方位角 <span class="sub-label">Azimuth (True)</span></div>
+                <div class="note">地理絕對北方基準</div>
+            </div>
+            <div class="result-value" id="res_az_true"></div>
+        </div>
+        <div class="result-card" style="background-color: #fef2f2; border-color: #fca5a5;">
+            <div class="result-meta">
+                <div style="font-size: 16px; font-weight: bold; color: #991b1b;">羅盤方位角 <span class="sub-label" style="color: #991b1b;">Azimuth (Compass)</span></div>
+                <div class="note">**指北針直接對準此度數**</div>
+            </div>
+            <div class="result-value" id="res_az_comp" style="color: #0369a1;"></div>
+        </div>
+        <div class="result-card">
+            <div class="result-meta">
+                <div style="font-size: 16px; font-weight: bold;">天線仰角 <span class="sub-label">Elevation (EL)</span></div>
+                <div class="note">面對衛星的上下仰角</div>
+            </div>
+            <div class="result-value" id="res_el"></div>
+        </div>
+        <div class="result-card">
+            <div class="result-meta">
+                <div style="font-size: 16px; font-weight: bold;">極化角 <span class="sub-label">Polarization Skew</span></div>
+                <div class="note" id="pol_note">正值: 面對天線順時針轉 / 負值: 逆時針</div>
+            </div>
+            <div class="result-value" id="res_pol"></div>
+        </div>
+    </div>
+
+    <div class="history-section" id="history-section">
+        <div class="history-title">計算紀錄 (History)</div>
+        <div class="history-wrapper">
+            <table class="history-table" id="history-table">
+                <thead>
+                    <tr>
+                        <th>天線座標 (經, 緯)</th>
+                        <th>衛星經度</th>
+                        <th>AZ (True)</th>
+                        <th>Compass</th>
+                        <th>EL</th>
+                        <th>POL</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    // 雲端安全讀取記憶（在安全網址下，iOS 會大方開放此權限）
+    window.onload = function() {
+        if(localStorage.getItem('ant_lat')) document.getElementById('ant_lat').value = localStorage.getItem('ant_lat');
+        if(localStorage.getItem('ant_lon')) document.getElementById('ant_lon').value = localStorage.getItem('ant_lon');
+        if(localStorage.getItem('ant_alt')) document.getElementById('ant_alt').value = localStorage.getItem('ant_alt');
+        if(localStorage.getItem('mag_dir')) document.getElementById('mag_dir').value = localStorage.getItem('mag_dir');
+        if(localStorage.getItem('mag_dec')) document.getElementById('mag_dec').value = localStorage.getItem('mag_dec');
+    }
+
+    // 真正的高精度實體 GPS 晶片喚醒函數
+    function getLocation() {
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(function(position) {
+                document.getElementById('ant_lon').value = position.coords.longitude.toFixed(6);
+                document.getElementById('ant_lat').value = position.coords.latitude.toFixed(6);
+                alert("手機 GPS 定位成功！已精確填入天線經緯度。");
+            }, function(error) {
+                alert("無法定位，請確認手機設定已允許瀏覽器存取「精確位置」。");
+            }, { enableHighAccuracy: true, timeout: 10000 });
+        } else {
+            alert("您的設備不支援 GPS 定位功能。");
+        }
+    }
+
+    function calculateAngles() {
+        var rad = Math.PI / 180; var deg = 180 / Math.PI;
+
+        var ant_lat = parseFloat(document.getElementById('ant_lat').value);
+        var ant_lon = parseFloat(document.getElementById('ant_lon').value);
+        var ant_alt = parseFloat(document.getElementById('ant_alt').value) || 0;
+        var mag_dir = parseInt(document.getElementById('mag_dir').value);
+        var mag_dec_val = parseFloat(document.getElementById('mag_dec').value) || 0;
+        var mag_dec = mag_dir * mag_dec_val;
+
+        var sat_lat = parseFloat(document.getElementById('sat_lat').value);
+        var sat_lon = parseFloat(document.getElementById('sat_lon').value);
+        var sat_alt = parseFloat(document.getElementById('sat_alt').value) || 0;
+
+        if(isNaN(ant_lat) || isNaN(ant_lon) || isNaN(sat_lat) || isNaN(sat_lon)) {
+            alert("請確保所有經緯度欄位皆已輸入數值！"); return;
+        }
+
+        // 雲端環境自動啟用記憶
+        localStorage.setItem('ant_lat', ant_lat); localStorage.setItem('ant_lon', ant_lon);
+        localStorage.setItem('ant_alt', ant_alt); localStorage.setItem('mag_dir', mag_dir);
+        localStorage.setItem('mag_dec', mag_dec_val);
+
+        // WGS84 矩陣轉換
+        var lat_e = ant_lat * rad; var lon_e = ant_lon * rad;
+        var lat_s = sat_lat * rad; var lon_s = sat_lon * rad;
+
+        var a = 6378.137; var f = 1 / 298.257223563; var b = a * (1 - f); var e2 = 1 - (b * b) / (a * a);
+
+        var N_e = a / Math.sqrt(1 - e2 * Math.pow(Math.sin(lat_e), 2));
+        var x_e = (N_e + ant_alt / 1000) * Math.cos(lat_e) * Math.cos(lon_e);
+        var y_e = (N_e + ant_alt / 1000) * Math.cos(lat_e) * Math.sin(lon_e);
+        var z_e = (N_e * (1 - e2) + ant_alt / 1000) * Math.sin(lat_e);
+
+        var N_s = a / Math.sqrt(1 - e2 * Math.pow(Math.sin(lat_s), 2));
+        var x_s = (N_s + sat_alt) * Math.cos(lat_s) * Math.cos(lon_s);
+        var y_s = (N_s + sat_alt) * Math.cos(lat_s) * Math.sin(lon_s);
+        var z_s = (N_s * (1 - e2) + sat_alt) * Math.sin(lat_s);
+
+        var dx = x_s - x_e; var dy = y_s - y_e; var dz = z_s - z_e;
+        var slon = Math.sin(lon_e); var clon = Math.cos(lon_e); var slat = Math.sin(lat_e); var clat = Math.cos(lat_e);
+
+        var east = -slon * dx + clon * dy;
+        var north = -slat * clon * dx - slat * slon * dy + clat * dz;
+        var up = clat * clon * dx + clat * slon * dy + slat * dz;
+
+        var az_true = Math.atan2(east, north) * deg; if (az_true < 0) az_true += 360;
+        var el = Math.atan2(up, Math.sqrt(east * east + north * north)) * deg;
+        var az_comp = az_true - mag_dec; if (az_comp < 0) az_comp += 360; if (az_comp >= 360) az_comp -= 360;
+
+        var pol = 0; if (Math.abs(ant_lat) > 0.0001) { pol = Math.atan2(Math.sin(lon_s - lon_e), Math.tan(lat_e)) * deg; }
+
+        document.getElementById('res_az_true').innerText = az_true.toFixed(2) + "°";
+        document.getElementById('res_az_comp').innerText = az_comp.toFixed(2) + "°";
+        document.getElementById('res_el').innerText = el.toFixed(2) + "°";
+        document.getElementById('res_pol').innerText = pol.toFixed(2) + "°";
+
+        if (pol > 0) { document.getElementById('pol_note').innerText = "面對天線饋源：【順時針】旋轉"; } 
+        else if (pol < 0) { document.getElementById('pol_note').innerText = "面對天線饋源：【逆時針】旋轉"; } 
+        else { document.getElementById('pol_note').innerText = "極化角為 0，保持正立"; }
+
+        document.getElementById('results').style.display = 'block';
+
+        var tbody = document.querySelector('#history-table tbody');
+        var tr = document.createElement('tr');
+        tr.innerHTML = '<td>' + ant_lon.toFixed(1) + ', ' + ant_lat.toFixed(1) + '</td><td>' + sat_lon.toFixed(1) + '</td><td>' + az_true.toFixed(1) + '</td><td>' + az_comp.toFixed(1) + '</td><td>' + el.toFixed(1) + '</td><td>' + pol.toFixed(1) + '</td>';
+        tbody.appendChild(tr);
+        document.getElementById('history-section').style.display = 'block';
+    }
+</script>
+</body>
+</html>
